@@ -40,6 +40,7 @@ def create_app(config_class: type[Config] = Config) -> APIFlask:
 
     # 3. Extensions: connect the tools created in app/extensions.py to this app.
     db.init_app(app)  # database (reads SQLALCHEMY_DATABASE_URI)
+    from app import models  # noqa: F401  - loads the 7 tables so Flask-Migrate can see them
     migrate.init_app(app, db)  # "flask db ..." commands
     cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})  # only our frontend
 
