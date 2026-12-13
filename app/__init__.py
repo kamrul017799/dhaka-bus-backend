@@ -55,10 +55,11 @@ def create_app(config_class: type[Config] = Config) -> APIFlask:
 
     app.register_blueprint(health_bp)
 
-    # 6. Terminal commands: "flask seed" loads the route data (app/cli.py).
-    from app.cli import seed_command
+    # 6. Terminal commands (app/cli.py): "flask seed" loads the data, "flask map" draws it.
+    from app.cli import map_command, seed_command
 
     app.cli.add_command(seed_command)
+    app.cli.add_command(map_command)
 
     return app
 

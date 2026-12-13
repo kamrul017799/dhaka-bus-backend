@@ -191,3 +191,68 @@ def seed_command(osrm: bool) -> None:
     click.echo("Distances: " + ("OSRM road distances" if osrm else "straight-line (Haversine)"))
     save_to_database(stops, routes, osrm)
     click.echo("Done. Data is in the database.")
+
+
+
+MAP_TEMPLATE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Route data check</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>html,body,#map{height:100%;margin:0;font-family:sans-serif}
+#legend{position:absolute;top:10px;right:10px;z-index:1000;background:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 1px 4px #0004;font-size:13px}</style>
+</head><body><div id="map"></div><div id="legend"></div>
+<script>
+const data = __DATA__;
+const colors = ["#e6194b","#3cb44b","#4363d8","#f58231","#911eb4","#42d4f4","#f032e6","#9a6324","#800000","#469990","#000075","#808000","#bfef45","#fabed4","#aaffc3"];
+const map = L.map("map");
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+const all = [];
+let legend = "<b>Buses</b><br>";
+data.buses.forEach((bus, i) => {
+  const color = colors[i % colors.length];
+  const points = bus.stops.map(s => [s.lat, s.lng]);
+  L.polyline(points, {color, weight: 5, opacity: 0.7}).addTo(map).bindPopup(bus.name + "<br>" + bus.route_label);
+  legend += `<span style="color:${color}">&#9632;</span> ${bus.name}<br>`;
+  all.push(...points);
+});
+data.stops.forEach(s => {
+  L.circleMarker([s.lat, s.lng], {radius: 6, color: "#222", fillColor: "#fff", fillOpacity: 1, weight: 2})
+    .addTo(map).bindTooltip(s.name + (s.used ? "" : " (not used by any bus)"));
+});
+document.getElementById("legend").innerHTML = legend;
+map.fitBounds(all.length ? all : data.stops.map(s => [s.lat, s.lng]), {padding: [30, 30]});
+</script></body></html>"""
+
+
+@click.command("map")
+def map_command() -> None:
+    """Draw data/stops.csv and data/routes.json on a map: writes data/routes_map.html.
+
+    WHY: wrong coordinates or a wrong stop order are easy to see on a map
+    (a line jumping across the city). Open the file in a browser to check
+    every bus before the demo (checkpoint CP1). Reads only the data files,
+    so it works even before "flask seed".
+    """
+    stops, errors = load_stops(DATA_DIR / "stops.csv")
+    routes, route_errors = load_routes(DATA_DIR / "routes.json", set(stops))
+    if errors or route_errors:
+        click.echo("Fix these problems first:")
+        for error in errors + route_errors:
+            click.echo(f"  - {error}")
+        raise SystemExit(1)
+
+    used = {name for route in routes for name in route["stops"]}
+    data = {
+        "stops": [{"name": s["name_en"], "lat": s["latitude"], "lng": s["longitude"], "used": s["name_en"] in used} for s in stops.values()],
+        "buses": [
+            {
+                "name": r["name"],
+                "route_label": r["route_label"],
+                "stops": [{"lat": stops[n]["latitude"], "lng": stops[n]["longitude"]} for n in r["stops"]],
+            }
+            for r in routes
+        ],
+    }
+    out = DATA_DIR / "routes_map.html"
+    out.write_text(MAP_TEMPLATE.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
+    click.echo(f"Map written to {out}  - open it in your browser.")
