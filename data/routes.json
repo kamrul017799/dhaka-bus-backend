@@ -1,0 +1,21 @@
+[
+  {
+    "name": "BRTC",
+    "route_label": "Mirpur 10 - Motijheel",
+    "is_bidirectional": true,
+    "stops": ["Mirpur 10", "Kazipara", "Shewrapara", "Agargaon", "Farmgate",
+              "Karwan Bazar", "Shahbag", "Gulistan", "Motijheel"]
+  },
+  {
+    "name": " GREAT TURAG",
+    "route_label": "Mohakhali - Motijheel",
+    "is_bidirectional": true,
+    "stops": ["Mohakhali", "Farmgate", "Karwan Bazar", "Shahbag", "Gulistan", "Motijheel"]
+  },
+  {
+    "name": "VICTOR CLASSIC",
+    "route_label": "Gabtoli - Sayedabad",
+    "is_bidirectional": true,
+    "stops": ["Gabtoli", "Shyamoli", "Asad Gate", "Science Lab", "Shahbag", "Gulistan", "Sayedabad"]
+  }
+]
