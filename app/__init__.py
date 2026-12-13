@@ -21,6 +21,9 @@ WHAT IF WE DON'T USE IT
     With one global app, tests would use the real database, and settings
     could not change between your computer, the tests and the live server.
 """
+
+
+
 from apiflask import APIFlask
 
 from app.errors import register_error_handlers
@@ -52,8 +55,12 @@ def create_app(config_class: type[Config] = Config) -> APIFlask:
 
     app.register_blueprint(health_bp)
 
-    return app
+    # 6. Terminal commands: "flask seed" loads the route data (app/cli.py).
+    from app.cli import seed_command
 
+    app.cli.add_command(seed_command)
+
+    return app
 
 def _check_required_settings(app: APIFlask) -> None:
     """Stop at start-up with a clear message if .env is missing a value.
