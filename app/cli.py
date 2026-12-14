@@ -157,7 +157,13 @@ def save_to_database(stops: dict, routes: list, use_osrm: bool) -> None:
                 bus.route_stops.append(RouteStop(stop_id=stop_ids[name], sequence=seq, distance_to_next_km=dist))
             click.echo(f"  [OK] {route['name']} ({route['route_label']}): {len(names)} stops, {total:.1f} km")
 
+
+
+
         db.session.commit()
+        from app.search.service import invalidate_network
+
+        invalidate_network()  # the search graph must use the new data
     except Exception:
         db.session.rollback()
         raise
@@ -282,3 +288,50 @@ def create_admin_command(email: str, name: str, password: str) -> None:
         user.role, user.password_hash = "admin", hash_password(password)
         click.echo(f"Existing user is now an admin, password updated: {email}")
     db.session.commit()
+
+
+
+
+@click.command("try-search")
+@click.argument("from_name")
+@click.argument("to_name")
+@with_appcontext
+def try_search_command(from_name: str, to_name: str) -> None:
+    """Try the route search from the terminal:  flask try-search "Mirpur 10" "Mohakhali"
+
+    WHY: lets us check the algorithm (Day 4) before the search API exists (Day 5).
+    Shows each search separately, then the final ranked results.
+    """
+    from app.search.graph import find_direct, find_fewest_transfers, find_routes, find_shortest_distance
+    from app.search.service import get_network
+
+    names = {s.id: s.name_en for s in db.session.scalars(select(Stop))}
+    ids = {name.lower(): stop_id for stop_id, name in names.items()}
+    start, end = ids.get(from_name.lower()), ids.get(to_name.lower())
+    if start is None or end is None:
+        raise click.ClickException("Unknown stop name. Check the spelling (see data/stops.csv).")
+
+    def describe(journey) -> str:
+        parts = [
+            f"{r.line.bus_name}: {names[r.from_stop]} -> {names[r.to_stop]} ({r.distance_km:.1f} km)"
+            for r in journey.rides
+        ]
+        return " | change | ".join(parts) + f"   = {journey.distance_km:.1f} km, {journey.transfers} change(s)"
+
+    net = get_network()
+    click.echo(f"\nNetwork: {len(net.lines)} lines (each two-way bus counted once per direction)\n")
+    click.echo("1) Direct buses:")
+    for journey in find_direct(net, start, end):
+        click.echo("    " + describe(journey))
+    click.echo("2) BFS - fewest buses:")
+    for journey in find_fewest_transfers(net, start, end):
+        click.echo("    " + describe(journey))
+    click.echo("3) Dijkstra - shortest distance:")
+    shortest = find_shortest_distance(net, start, end)
+    click.echo("    " + (describe(shortest) if shortest else "none"))
+    click.echo("\nFINAL RESULTS (what the app will show):")
+    results = find_routes(net, start, end)
+    for n, journey in enumerate(results, start=1):
+        click.echo(f"  {n}. {describe(journey)}")
+    if not results:
+        click.echo("  No route found.")

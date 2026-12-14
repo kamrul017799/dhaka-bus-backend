@@ -27,7 +27,7 @@ WHAT IF WE DON'T USE IT
 from apiflask import APIFlask
 
 from app.errors import register_error_handlers
-from app.extensions import cors, db, migrate
+from app.extensions import cors, db, mail, migrate
 from config import Config
 
 
@@ -47,6 +47,10 @@ def create_app(config_class: type[Config] = Config) -> APIFlask:
     migrate.init_app(app, db)  # "flask db ..." commands
     cors.init_app(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})  # only our frontend
 
+
+
+    mail.init_app(app)  # emails (reads MAIL_* settings)
+
     # 4. Errors: every error becomes {"error", "message", "detail"}.
     register_error_handlers(app)
 
@@ -62,12 +66,12 @@ def create_app(config_class: type[Config] = Config) -> APIFlask:
     app.register_blueprint(buses_bp)
 
     # 6. Terminal commands (app/cli.py): "flask seed" loads the data, "flask map" draws it.
-    from app.cli import create_admin_command, map_command, seed_command
+    from app.cli import create_admin_command, map_command, seed_command, try_search_command
 
     app.cli.add_command(seed_command)
     app.cli.add_command(map_command)
     app.cli.add_command(create_admin_command)
-
+    app.cli.add_command(try_search_command)
     return app
 
 def _check_required_settings(app: APIFlask) -> None:

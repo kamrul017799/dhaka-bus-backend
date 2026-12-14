@@ -38,3 +38,16 @@ class TokenOut(Schema):
     token_type = String()
     expires_in = Integer(metadata={"description": "Seconds until the token expires"})
     user = Nested(UserOut)
+
+
+class ForgotPasswordIn(Schema):
+    email = Email(required=True)
+
+
+class ResetPasswordIn(Schema):
+    token = String(required=True, metadata={"description": "The token from the link in the email"})
+    new_password = String(required=True, load_only=True, validate=Length(min=8, max=72))
+
+
+class MessageOut(Schema):
+    message = String()

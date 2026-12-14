@@ -1,20 +1,33 @@
 """
 app/auth/routes.py - the auth endpoints (URLs).
 
-    POST /api/auth/register   create a passenger account       (public)
-    POST /api/auth/login      email + password -> access token (public)
-    GET  /api/auth/me         who am I? (tests the token)      (logged in)
+    POST /api/auth/register         create a passenger account          (public)
+    POST /api/auth/login            email + password -> access token    (public)
+    GET  /api/auth/me               who am I? (tests the token)         (logged in)
+    POST /api/auth/forgot-password  email a reset link                  (public)
+    POST /api/auth/reset-password   reset token + new password          (public)
 
 HOW IT CONNECTS
     routes (this file) -> schemas.py (validate) -> service.py (logic) -> User model (database)
     The blueprint is registered in create_app(). token_auth comes from security.py.
+    forgot-password sends the email through app/email.py (Flask-Mail); the link
+    opens the React page FRONTEND_URL/reset-password?token=...
 """
 from apiflask import APIBlueprint, abort
 from flask import current_app
 
 from app.auth import service
-from app.auth.schemas import LoginIn, RegisterIn, TokenOut, UserOut
+from app.auth.schemas import (
+    ForgotPasswordIn,
+    LoginIn,
+    MessageOut,
+    RegisterIn,
+    ResetPasswordIn,
+    TokenOut,
+    UserOut,
+)
 from app.auth.security import token_auth
+from app.email import send_email
 
 bp = APIBlueprint("auth", __name__, url_prefix="/api/auth", tag="Auth")
 
@@ -51,3 +64,39 @@ def login(data):
 @bp.doc(summary="The logged-in user's profile")
 def me():
     return token_auth.current_user
+
+
+@bp.post("/forgot-password")
+@bp.input(ForgotPasswordIn, arg_name="data")
+@bp.output(MessageOut)
+@bp.doc(summary="Email a password-reset link", responses=[422])
+def forgot_password(data):
+    """Always gives the same answer, whether the email exists or not.
+
+    Otherwise anyone could use this endpoint to find out who has an account.
+    """
+    user = service.get_user_by_email(data["email"])
+    if user is not None:
+        token = service.create_reset_token(user)
+        link = f"{current_app.config['FRONTEND_URL']}/reset-password?token={token}"
+        send_email(
+            user.email,
+            "Reset your password",
+            "reset_password",
+            user=user,
+            link=link,
+            minutes=current_app.config["RESET_TOKEN_MINUTES"],
+        )
+    return {"message": "If this email is registered, a reset link has been sent."}
+
+
+@bp.post("/reset-password")
+@bp.input(ResetPasswordIn, arg_name="data")
+@bp.output(MessageOut)
+@bp.doc(summary="Set a new password with the token from the email", responses=[400, 422])
+def reset_password(data):
+    user = service.user_from_reset_token(data["token"])
+    if user is None:
+        abort(400, "This reset link is invalid, expired or already used. Please ask for a new one.")
+    service.set_password(user, data["new_password"])
+    return {"message": "Password changed. You can now log in with the new password."}

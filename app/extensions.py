@@ -21,6 +21,7 @@ WHAT IF WE DON'T USE IT
     that circle. This is the standard Flask "application factory" pattern.
 """
 from flask_cors import CORS
+from flask_mail import Mail
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
@@ -43,3 +44,6 @@ migrate = Migrate()
 
 # Cross-Origin Resource Sharing: browser security rule. Configured in create_app().
 cors = CORS()
+
+# Sends emails through an SMTP server (e.g. Gmail). Settings come from config.py / .env.
+mail = Mail()

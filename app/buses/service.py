@@ -9,7 +9,8 @@ PURPOSE
 HOW IT CONNECTS
     Called by app/buses/routes.py. Writes buses and route_stops; reads stops.
     Uses haversine_km() from app/search/geo.py. The route search (Day 4)
-    reads the route_stops rows written here.
+    reads the route_stops rows written here; every change calls
+    invalidate_network() so the search graph is rebuilt.
 """
 from apiflask import abort
 from sqlalchemy import select
@@ -17,6 +18,7 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import Bus, RouteStop, Stop
 from app.search.geo import haversine_km
+from app.search.service import invalidate_network
 
 
 def list_buses() -> list[Bus]:
@@ -34,6 +36,7 @@ def create_bus(data: dict) -> Bus:
     bus = Bus(**data)
     db.session.add(bus)
     db.session.commit()
+    invalidate_network()
     return bus
 
 
@@ -41,12 +44,14 @@ def update_bus(bus: Bus, data: dict) -> Bus:
     for key, value in data.items():
         setattr(bus, key, value)
     db.session.commit()
+    invalidate_network()
     return bus
 
 
 def delete_bus(bus: Bus) -> None:
     db.session.delete(bus)  # its route_stops are deleted too (cascade)
     db.session.commit()
+    invalidate_network()
 
 
 def set_bus_stops(bus: Bus, stop_ids: list[int]) -> Bus:
@@ -73,4 +78,5 @@ def set_bus_stops(bus: Bus, stop_ids: list[int]) -> Bus:
             distance = round(haversine_km(a.latitude, a.longitude, b.latitude, b.longitude), 3)
         bus.route_stops.append(RouteStop(stop_id=stop_id, sequence=seq, distance_to_next_km=distance))
     db.session.commit()
+    invalidate_network()
     return bus

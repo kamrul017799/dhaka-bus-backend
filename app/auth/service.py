@@ -79,3 +79,33 @@ def authenticate_user(email: str, password: str) -> User | None:
     if user is None or not check_password(password, user.password_hash):
         return None
     return user
+
+def create_reset_token(user: User) -> str:
+    """Create a password-reset token (a JWT of type "reset", valid RESET_TOKEN_MINUTES).
+
+    It also holds the last 10 characters of the current password hash. After the
+    password changes, the hash changes, so the same link stops working:
+    the link can be used only once.
+    """
+    expires = datetime.now(timezone.utc) + timedelta(minutes=current_app.config["RESET_TOKEN_MINUTES"])
+    payload = {"sub": str(user.id), "type": "reset", "pw": user.password_hash[-10:], "exp": expires}
+    return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
+
+
+def user_from_reset_token(token: str) -> User | None:
+    """Return the user a reset token belongs to, or None if it is fake, expired, already used or a login token."""
+    try:
+        payload = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=["HS256"])
+    except jwt.InvalidTokenError:
+        return None
+    if payload.get("type") != "reset":
+        return None
+    user = db.session.get(User, int(payload["sub"]))
+    if user is None or user.password_hash[-10:] != payload.get("pw"):
+        return None
+    return user
+
+
+def set_password(user: User, new_password: str) -> None:
+    user.password_hash = hash_password(new_password)
+    db.session.commit()

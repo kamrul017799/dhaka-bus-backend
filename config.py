@@ -67,6 +67,25 @@ class Config:
     # Frontend addresses that may call the API from a browser (CORS, see app/__init__.py).
     CORS_ORIGINS = _split_list(os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"))
 
+
+
+        # Email (Flask-Mail reads these names). If MAIL_SERVER is empty, emails are
+    # printed in the terminal instead of being sent - handy while developing.
+    MAIL_SERVER = os.environ.get("MAIL_SERVER", "")
+    MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
+    MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "true").lower() == "true"
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
+    MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER") or os.environ.get("MAIL_USERNAME")
+
+    # The React app's address, used to build links in emails (e.g. the reset-password page).
+    FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
+    RESET_TOKEN_MINUTES = int(os.environ.get("RESET_TOKEN_MINUTES", "30"))
+
+
+
+
+
     # Text shown at the top of the Swagger page (/docs). APIFlask reads this name.
     DESCRIPTION = "Find buses, transfers and fares between stops in Dhaka."
 
@@ -83,3 +102,4 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"  # in-memory database
     # SECRET_KEY = "test-secret-key-only-for-tests"
     SECRET_KEY = "test-secret-key-only-for-tests-0123456789abcdef"
+    MAIL_SERVER = ""  # tests never send real emails
