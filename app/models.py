@@ -172,6 +172,10 @@ class Favorite(db.Model):
     from_stop_id: Mapped[int] = mapped_column(ForeignKey("stops.id", ondelete="CASCADE"))
     to_stop_id: Mapped[int] = mapped_column(ForeignKey("stops.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+        
+    # Python shortcuts (no new columns): favorite.from_stop.name_en, favorite.to_stop.name_en
+    from_stop: Mapped["Stop"] = relationship(foreign_keys=[from_stop_id])
+    to_stop: Mapped["Stop"] = relationship(foreign_keys=[to_stop_id])
 
 
 class Report(db.Model):
@@ -193,6 +197,9 @@ class Report(db.Model):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped["User"] = relationship()  # report.user.email - who to email when the status changes
+
+    bus: Mapped["Bus | None"] = relationship()  # report.bus.name - shown to the admin
+    
 
 
 class SearchLog(db.Model):

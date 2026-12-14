@@ -1,0 +1,6 @@
+<p>Hello {{ report.user.name }},</p>
+<p>Thank you for your report #{{ report.id }}{% if report.bus %} about <b>{{ report.bus.name }}</b> ({{ report.bus.route_label }}){% endif %}.</p>
+<p>Its status is now: <b style="color:#0f7b4b">{{ report.status | upper }}</b></p>
+<p>Your message:<br><i>"{{ report.message }}"</i></p>
+<p>{% if report.status == "reviewed" %}An admin has checked your report. We correct the route data when needed.{% elif report.status == "closed" %}This report is now closed. Thank you for helping keep Dhaka's bus information accurate.{% else %}Your report is open and waiting for review.{% endif %}</p>
+<p>Dhaka Bus Route Finder</p>

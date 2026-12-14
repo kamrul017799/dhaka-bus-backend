@@ -1,0 +1,12 @@
+Hello {{ report.user.name }},
+
+Thank you for your report #{{ report.id }}{% if report.bus %} about {{ report.bus.name }} ({{ report.bus.route_label }}){% endif %}.
+
+Its status is now: {{ report.status | upper }}
+
+Your message:
+"{{ report.message }}"
+
+{% if report.status == "reviewed" %}An admin has checked your report. We correct the route data when needed.{% elif report.status == "closed" %}This report is now closed. Thank you for helping keep Dhaka's bus information accurate.{% else %}Your report is open and waiting for review.{% endif %}
+
+Dhaka Bus Route Finder

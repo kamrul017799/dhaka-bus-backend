@@ -1,0 +1,1 @@
+"""Favorites feature: a passenger's saved From -> To trips (FR-10)."""

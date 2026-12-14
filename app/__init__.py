@@ -60,13 +60,19 @@ def create_app(config_class: type[Config] = Config) -> APIFlask:
     from app.health.routes import bp as health_bp
     from app.search.routes import bp as search_bp
     from app.stops.routes import bp as stops_bp
+    from app.favorites.routes import bp as favorites_bp
+    from app.reports.routes import bp as reports_bp
+    from app.stats.routes import bp as stats_bp
+
 
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(stops_bp)
     app.register_blueprint(buses_bp)
     app.register_blueprint(search_bp)
-
+    app.register_blueprint(favorites_bp)
+    app.register_blueprint(reports_bp)
+    app.register_blueprint(stats_bp)
     # 6. Terminal commands (app/cli.py): "flask seed" loads the data, "flask map" draws it.
     from app.cli import create_admin_command, map_command, seed_command, try_search_command
 
