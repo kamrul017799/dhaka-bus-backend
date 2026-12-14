@@ -15,7 +15,7 @@ from apiflask import APIBlueprint
 
 from app.auth.security import token_auth
 from app.stops import service
-from app.stops.schemas import StopIn, StopOut, StopQuery
+from app.stops.schemas import AutocompleteQuery, StopIn, StopOut, StopQuery
 
 bp = APIBlueprint("stops", __name__, url_prefix="/api/stops", tag="Stops")
 
@@ -26,6 +26,15 @@ bp = APIBlueprint("stops", __name__, url_prefix="/api/stops", tag="Stops")
 @bp.doc(summary="List stops")
 def list_stops(query):
     return service.list_stops(query["q"], query["limit"])
+
+
+
+@bp.get("/search")
+@bp.input(AutocompleteQuery, location="query", arg_name="query")
+@bp.output(StopOut(many=True))
+@bp.doc(summary="Stop suggestions for the search box (autocomplete)")
+def autocomplete(query):
+    return service.autocomplete(query["q"], query["limit"])
 
 
 @bp.get("/<int:stop_id>")

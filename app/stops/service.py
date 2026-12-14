@@ -10,6 +10,8 @@ HOW IT CONNECTS
     Called by app/stops/routes.py. Reads and writes the stops table; reads
     route_stops to check whether a stop is in use.
 """
+import difflib
+
 from apiflask import abort
 from sqlalchemy import func, or_, select
 
@@ -24,6 +26,23 @@ def list_stops(q: str | None, limit: int) -> list[Stop]:
         query = query.where(or_(Stop.name_en.ilike(pattern), Stop.name_bn.ilike(pattern)))
     return list(db.session.scalars(query))
 
+
+def autocomplete(q: str, limit: int = 8) -> list[Stop]:
+    """Stop suggestions while typing (FR-02).
+
+    Order: names that START with the text, then names that CONTAIN it,
+    then close spellings (difflib), so "farmget" still finds Farmgate.
+    Works for English and Bangla names.
+    """
+    text = q.strip().lower()
+    stops = list(db.session.scalars(select(Stop).order_by(Stop.name_en)))
+    starts = [s for s in stops if s.name_en.lower().startswith(text) or (s.name_bn or "").startswith(q.strip())]
+    contains = [s for s in stops if s not in starts and (text in s.name_en.lower() or q.strip() in (s.name_bn or ""))]
+    results = starts + contains
+    if len(results) < limit:
+        by_name = {s.name_en.lower(): s for s in stops if s not in results}
+        results += [by_name[name] for name in difflib.get_close_matches(text, list(by_name), n=limit, cutoff=0.6)]
+    return results[:limit]
 
 def get_stop_or_404(stop_id: int) -> Stop:
     stop = db.session.get(Stop, stop_id)

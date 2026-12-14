@@ -35,3 +35,7 @@ class StopOut(Schema):
 class StopQuery(Schema):
     q = String(load_default=None, metadata={"description": "Part of a stop name, English or Bangla"})
     limit = Integer(load_default=100, validate=Range(min=1, max=500))
+
+class AutocompleteQuery(Schema):
+    q = String(required=True, validate=Length(min=2), metadata={"description": "At least 2 letters; small typos are OK"})
+    limit = Integer(load_default=8, validate=Range(min=1, max=20))
