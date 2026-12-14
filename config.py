@@ -53,6 +53,7 @@ class Config:
     # Signs login tokens (Day 3) and Flask's own security features.
     # Anyone who knows it could create fake logins, so it lives only in .env.
     SECRET_KEY = os.environ.get("SECRET_KEY")
+    JWT_EXPIRES_MINUTES = int(os.environ.get("JWT_EXPIRES_MINUTES", "60"))  # how long a login lasts
 
     # Where the database is. Flask-SQLAlchemy reads exactly this name.
     # Example: postgresql+psycopg://postgres:PASSWORD@localhost:5432/dhaka_bus_flask
@@ -80,4 +81,5 @@ class TestConfig(Config):
 
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite://"  # in-memory database
-    SECRET_KEY = "test-secret-key-only-for-tests"
+    # SECRET_KEY = "test-secret-key-only-for-tests"
+    SECRET_KEY = "test-secret-key-only-for-tests-0123456789abcdef"

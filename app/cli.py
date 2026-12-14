@@ -28,7 +28,7 @@ from flask.cli import with_appcontext
 from sqlalchemy import select
 
 from app.extensions import db
-from app.models import Bus, RouteStop, Stop
+from app.models import Bus, RouteStop, Stop, User
 from app.search.geo import haversine_km
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -256,3 +256,29 @@ def map_command() -> None:
     out = DATA_DIR / "routes_map.html"
     out.write_text(MAP_TEMPLATE.replace("__DATA__", json.dumps(data, ensure_ascii=False)), encoding="utf-8")
     click.echo(f"Map written to {out}  - open it in your browser.")
+
+
+@click.command("create-admin")
+@click.argument("email")
+@click.option("--name", default="Admin", help="Display name for a new admin.")
+@click.password_option(help="Asked twice, hidden while typing.")
+@with_appcontext
+def create_admin_command(email: str, name: str, password: str) -> None:
+    """Create an admin account, or make an existing user an admin with a new password.
+
+    WHY: admins are never created through the public register endpoint; only
+    someone with access to the server can make one.
+        flask create-admin admin@dhakabus.com
+    """
+    from app.auth.service import get_user_by_email, hash_password
+
+    if len(password) < 8:
+        raise click.ClickException("Password must be at least 8 characters.")
+    user = get_user_by_email(email)
+    if user is None:
+        db.session.add(User(name=name, email=email.strip().lower(), password_hash=hash_password(password), role="admin"))
+        click.echo(f"Admin created: {email}")
+    else:
+        user.role, user.password_hash = "admin", hash_password(password)
+        click.echo(f"Existing user is now an admin, password updated: {email}")
+    db.session.commit()

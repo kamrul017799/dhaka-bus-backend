@@ -1,0 +1,1 @@
+"""Auth feature: accounts, login (JWT), roles; password reset is added later on Day 3."""

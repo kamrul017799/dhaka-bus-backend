@@ -7,7 +7,7 @@
               "Karwan Bazar", "Shahbag", "Gulistan", "Motijheel"]
   },
   {
-    "name": " GREAT TURAG",
+    "name": "GREAT TURAG",
     "route_label": "Mohakhali - Motijheel",
     "is_bidirectional": true,
     "stops": ["Mohakhali", "Farmgate", "Karwan Bazar", "Shahbag", "Gulistan", "Motijheel"]
